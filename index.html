@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARENA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#0A0D14;
+    --panel:#12161F;
+    --panel-2:#181D29;
+    --line: rgba(255,255,255,0.07);
+    --cyan:#00E6C3;
+    --pink:#FF3D6E;
+    --gold:#FFB627;
+    --text:#E8ECF3;
+    --text-dim:#8A93A6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:#000;}
+  body{
+    font-family:'Inter', sans-serif;
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    min-height:100vh;
+  }
+  .device{
+    width:100%;
+    max-width:430px;
+    min-height:100vh;
+    background:var(--void);
+    position:relative;
+    overflow:hidden;
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(0,230,195,0.08), transparent 40%),
+      radial-gradient(circle at 90% 10%, rgba(255,61,110,0.06), transparent 35%);
+  }
+  .hud{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 18px 10px;
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(180deg, rgba(10,13,20,0.97) 70%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .logo{
+    font-family:'Rajdhani', sans-serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:2px;
+    color:var(--text);
+  }
+  .logo span{color:var(--cyan);}
+  .hud-icons{display:flex; gap:14px; align-items:center;}
+  .hud-icon{
+    width:34px; height:34px; border-radius:8px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px;
+    position:relative;
+  }
+  .ping{
+    position:absolute; top:-3px; right:-3px;
+    width:9px; height:9px; border-radius:50%;
+    background:var(--pink);
+    box-shadow:0 0 8px var(--pink);
+  }
+
+  /* Tab bar */
+  .tabs{
+    display:flex;
+    gap:6px;
+    padding:0 16px 12px;
+    position:sticky; top:60px; z-index:19;
+    background:var(--void);
+  }
+  .tab{
+    font-family:'Rajdhani', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:1px;
+    padding:8px 14px;
+    border-radius:8px;
+    color:var(--text-dim);
+    border:1px solid transparent;
+    cursor:pointer;
+    text-transform:uppercase;
+    transition:.15s;
+  }
+  .tab.active{
+    color:var(--void);
+    background:var(--cyan);
+  }
+  .tab:not(.active):hover{ color:var(--text); border-color:var(--line); }
+
+  .screen{ display:none; padding: 4px 14px 100px; }
+  .screen.active{ display:block; }
+
+  /* Rank ring avatar */
+  .ring-wrap{ position:relative; width:52px; height:52px; flex-shrink:0; }
+  .ring-wrap svg{ position:absolute; top:0; left:0; transform:rotate(-90deg); }
+  .ring-wrap img, .ring-wrap .avatar-fallback{
+    position:absolute; top:4px; left:4px;
+    width:44px; height:44px; border-radius:50%;
+    object-fit:cover;
+    background:var(--panel-2);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Rajdhani'; font-weight:700; font-size:16px;
+  }
+  .tier-legendary{ stroke: url(#legendaryGrad); }
+  .tier-gold{ stroke: var(--gold); }
+  .tier-silver{ stroke: #C8D1DC; }
+  .tier-bronze{ stroke: #C9793F; }
+
+  /* Post card = "Drop" */
+  .drop{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  .drop-head{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 12px 10px;
+  }
+  .drop-user{ display:flex; flex-direction:column; }
+  .drop-name{ font-family:'Rajdhani'; font-weight:700; font-size:15px; display:flex; align-items:center; gap:5px;}
+  .verified{ color:var(--cyan); font-size:12px; }
+  .drop-meta{ font-size:11.5px; color:var(--text-dim); margin-top:1px; }
+  .tier-pill{
+    margin-left:auto;
+    font-family:'Rajdhani'; font-weight:700; font-size:10.5px; letter-spacing:0.5px;
+    padding:3px 8px; border-radius:20px;
+    text-transform:uppercase;
+  }
+  .pill-legendary{ background:linear-gradient(90deg,#FFB627,#FF3D6E); color:#0A0D14;}
+  .pill-gold{ background:rgba(255,182,39,0.15); color:var(--gold); border:1px solid rgba(255,182,39,0.4);}
+  .pill-silver{ background:rgba(200,209,220,0.12); color:#C8D1DC; border:1px solid rgba(200,209,220,0.3);}
+
+  .drop-body{ padding:0 14px 12px; font-size:14.5px; line-height:1.5; color:var(--text); }
+  .drop-media{
+    width:100%; height:220px;
+    background:linear-gradient(135deg, #1c2333, #0d1119);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-dim); font-size:13px; letter-spacing:1px;
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  .drop-stats{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px; font-family:'Rajdhani'; font-size:13px; color:var(--text-dim);
+  }
+  .drop-actions{
+    display:flex; border-top:1px solid var(--line);
+  }
+  .action{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:11px 0; font-size:13px; color:var(--text-dim); cursor:pointer;
+    user-select:none; position:relative; font-weight:500;
+  }
+  .action:not(:last-child){ border-right:1px solid var(--line); }
+  .action:active{ background:rgba(255,255,255,0.03); }
+  .action.liked{ color:var(--pink); }
+  .combo-pop{
+    position:absolute; top:-2px; left:50%;
+    transform:translate(-50%,0);
+    font-family:'Rajdhani'; font-weight:700; font-size:12px;
+    color:var(--pink);
+    opacity:0; pointer-events:none;
+  }
+  .combo-pop.show{
+    animation: pop 0.6s ease-out forwards;
+  }
+  @keyframes pop{
+    0%{ opacity:1; transform:translate(-50%,-6px) scale(0.8); }
+    60%{ opacity:1; transform:translate(-50%,-26px) scale(1.15); }
+    100%{ opacity:0; transform:translate(-50%,-34px) scale(1); }
+  }
+
+  /* Section headers */
+  .section-title{
+    font-family:'Rajdhani'; font-weight:700; font-size:13px; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--text-dim);
+    margin:18px 2px 10px; display:flex; align-items:center; gap:8px;
+  }
+  .section-title::after{ content:""; flex:1; height:1px; background:var(--line); }
+
+  /* Roster (discover influencers) */
+  .roster-scroll{
+    display:flex; gap:12px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none;
+  }
+  .roster-scroll::-webkit-scrollbar{ display:none; }
+  .roster-card{
+    flex:0 0 118px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 10px 12px;
+    text-align:center;
+  }
+  .roster-card .ring-wrap{ margin:0 auto 8px; }
+  .roster-card .name{ font-family:'Rajdhani'; font-weight:700; font-size:13.5px; }
+  .roster-card .tag{ font-size:10.5px; color:var(--text-dim); margin:2px 0 10px; }
+  .btn-follow{
+    width:100%; padding:6px 0;
+    border-radius:7px;
+    border:1px solid var(--cyan);
+    background:transparent;
+    color:var(--cyan);
+    font-family:'Rajdhani'; font-weight:700; font-size:12px; letter-spacing:0.5px;
+    text-transform:uppercase;
+    cursor:pointer;
+  }
+  .btn-follow.following{
+    background:var(--cyan); color:var(--void);
+  }
+
+  /* Profile screen */
+  .profile-hero{
+    text-align:center; padding:20px 0 10px;
+  }
+  .profile-hero .ring-wrap{ width:96px; height:96px; margin:0 auto 12px; }
+  .profile-hero .ring-wrap img, .profile-hero .ring-wrap .avatar-fallback{
+    width:82px; height:82px; top:7px; left:7px; font-size:26px;
+  }
+  .profile-hero h2{ font-family:'Rajdhani'; font-size:22px; margin:0; }
+  .profile-hero .handle{ color:var(--text-dim); font-size:13px; margin-top:2px; }
+  .xp-row{
+    display:flex; justify-content:center; align-items:center; gap:6px;
+    margin:10px 0 14px; font-family:'Rajdhani'; font-weight:700; font-size:12.5px; color:var(--gold);
+    letter-spacing:0.5px;
+  }
+  .stat-strip{
+    display:flex; justify-content:space-around;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:14px 0; margin-bottom:16px;
+  }
+  .stat{ text-align:center; }
+  .stat b{ display:block; font-family:'Rajdhani'; font-size:18px; }
+  .stat span{ font-size:11px; color:var(--text-dim); }
+  .profile-follow{
+    display:block; margin:0 auto 18px; width:70%;
+    padding:11px 0; border-radius:10px; border:none;
+    background:linear-gradient(90deg, var(--cyan), #00b8a0);
+    color:var(--void); font-family:'Rajdhani'; font-weight:700; font-size:14px;
+    letter-spacing:0.5px; text-transform:uppercase; cursor:pointer;
+  }
+
+  /* Comments = party chat */
+  .comment-panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;
+  }
+  .comment-panel-head{
+    padding:10px 14px; border-bottom:1px solid var(--line);
+    font-family:'Rajdhani'; font-weight:700; font-size:12.5px; color:var(--text-dim);
+    letter-spacing:1px; text-transform:uppercase;
+  }
+  .comment{
+    display:flex; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line);
+  }
+  .comment:last-child{ border-bottom:none; }
+  .comment .ring-wrap{ width:34px; height:34px; }
+  .comment .ring-wrap img, .comment .ring-wrap .avatar-fallback{ width:28px; height:28px; top:3px; left:3px; font-size:11px; }
+  .comment-body{ flex:1; }
+  .comment-name{ font-family:'Rajdhani'; font-weight:700; font-size:13px; display:flex; gap:6px; align-items:center; }
+  .comment-name .tier-pill{ margin-left:0; padding:1px 6px; font-size:9px; }
+  .comment-text{ font-size:13.5px; margin-top:3px; color:#DCE1EB; line-height:1.4; }
+  .comment-time{ font-size:10.5px; color:var(--text-dim); margin-top:4px; }
+
+  .composer{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 10px 14px;
+  }
+  .composer input{
+    flex:1; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:20px; padding:10px 14px; color:var(--text); font-size:13.5px; outline:none;
+    font-family:'Inter';
+  }
+  .composer button{
+    width:38px; height:38px; border-radius:50%; border:none;
+    background:var(--cyan); color:var(--void); font-weight:700; cursor:pointer;
+  }
+
+  /* Bottom nav */
+  .bottom-nav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:430px;
+    display:flex; justify-content:space-around;
+    background:rgba(18,22,31,0.92);
+    backdrop-filter: blur(10px);
+    border-top:1px solid var(--line);
+    padding:10px 0 16px;
+    z-index:30;
+  }
+  .nav-item{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    color:var(--text-dim); font-size:10px; font-family:'Rajdhani'; font-weight:600;
+    letter-spacing:0.5px; text-transform:uppercase; cursor:pointer;
+  }
+  .nav-item.active{ color:var(--cyan); }
+  .nav-dot{ width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+</style>
+</head>
+<body>
+<div class="device">
+
+  <svg width="0" height="0">
+    <defs>
+      <linearGradient id="legendaryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFB627"/>
+        <stop offset="100%" stop-color="#FF3D6E"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="hud">
+    <div class="logo">ARENA<span>.</span></div>
+    <div class="hud-icons">
+      <div class="hud-icon">🔍</div>
+      <div class="hud-icon">🔔<span class="ping"></span></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-screen="feed">Feed</div>
+    <div class="tab" data-screen="discover">Roster</div>
+    <div class="tab" data-screen="profile">Profile</div>
+  </div>
+
+  <!-- FEED -->
+  <div class="screen active" id="feed">
+
+    <div class="drop">
+      <div class="drop-head">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-legendary" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="145 0"/></svg>
+          <div class="avatar-fallback">NX</div>
+        </div>
+        <div class="drop-user">
+          <div class="drop-name">Nova_Ryder <span class="verified">✔</span></div>
+          <div class="drop-meta">Legendary Tier · 2h ago</div>
+        </div>
+        <div class="tier-pill pill-legendary">Legendary</div>
+      </div>
+      <div class="drop-body">Full send on the ranked ladder tonight. Clipped the last play — this one's going in the highlight reel 🎮</div>
+      <div class="drop-media">CLIP PREVIEW · 0:42</div>
+      <div class="drop-stats">
+        <span>⚡ 12.4K combo</span>
+        <span>💬 284 replies</span>
+      </div>
+      <div class="drop-actions">
+        <div class="action like-action" onclick="hit(this)">
+          <span class="combo-pop">+1 COMBO</span>
+          <span class="icon">⚡</span><span class="label">Hype</span>
+        </div>
+        <div class="action" onclick="showComments()"><span class="icon">💬</span><span class="label">Reply</span></div>
+        <div class="action"><span class="icon">🔁</span><span class="label">Repost</span></div>
+      </div>
+    </div>
+
+    <div class="drop">
+      <div class="drop-head">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-gold" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="130 40"/></svg>
+          <div class="avatar-fallback">KP</div>
+        </div>
+        <div class="drop-user">
+          <div class="drop-name">Kira_Plays <span class="verified">✔</span></div>
+          <div class="drop-meta">Gold Tier · 5h ago</div>
+        </div>
+        <div class="tier-pill pill-gold">Gold</div>
+      </div>
+      <div class="drop-body">New setup reveal — swapped the whole desk over the weekend. Full build breakdown in the next drop.</div>
+      <div class="drop-media">IMAGE · SETUP</div>
+      <div class="drop-stats">
+        <span>⚡ 3.1K combo</span>
+        <span>💬 96 replies</span>
+      </div>
+      <div class="drop-actions">
+        <div class="action like-action" onclick="hit(this)">
+          <span class="combo-pop">+1 COMBO</span>
+          <span class="icon">⚡</span><span class="label">Hype</span>
+        </div>
+        <div class="action" onclick="showComments()"><span class="icon">💬</span><span class="label">Reply</span></div>
+        <div class="action"><span class="icon">🔁</span><span class="label">Repost</span></div>
+      </div>
+    </div>
+
+    <div class="drop">
+      <div class="drop-head">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-silver" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="100 70"/></svg>
+          <div class="avatar-fallback">TM</div>
+        </div>
+        <div class="drop-user">
+          <div class="drop-name">TeamMirage</div>
+          <div class="drop-meta">Silver Tier · 1d ago</div>
+        </div>
+        <div class="tier-pill pill-silver">Silver</div>
+      </div>
+      <div class="drop-body">Scrims went well today, VOD review tomorrow morning. GG to everyone who showed up.</div>
+      <div class="drop-stats">
+        <span>⚡ 640 combo</span>
+        <span>💬 22 replies</span>
+      </div>
+      <div class="drop-actions">
+        <div class="action like-action" onclick="hit(this)">
+          <span class="combo-pop">+1 COMBO</span>
+          <span class="icon">⚡</span><span class="label">Hype</span>
+        </div>
+        <div class="action" onclick="showComments()"><span class="icon">💬</span><span class="label">Reply</span></div>
+        <div class="action"><span class="icon">🔁</span><span class="label">Repost</span></div>
+      </div>
+    </div>
+
+    <!-- Comments panel inline for demo -->
+    <div class="section-title">Party Chat</div>
+    <div class="comment-panel" id="comments-panel">
+      <div class="comment-panel-head">284 replies</div>
+      <div class="comment">
+        <div class="ring-wrap">
+          <svg width="34" height="34"><circle class="tier-gold" cx="17" cy="17" r="15" fill="none" stroke-width="2.5" stroke-dasharray="90 20"/></svg>
+          <div class="avatar-fallback">JX</div>
+        </div>
+        <div class="comment-body">
+          <div class="comment-name">Jax_Rivet <span class="tier-pill pill-gold">Gold</span></div>
+          <div class="comment-text">That clutch at the end was actually insane, run it back tonight?</div>
+          <div class="comment-time">12m ago</div>
+        </div>
+      </div>
+      <div class="comment">
+        <div class="ring-wrap">
+          <svg width="34" height="34"><circle class="tier-silver" cx="17" cy="17" r="15" fill="none" stroke-width="2.5" stroke-dasharray="70 40"/></svg>
+          <div class="avatar-fallback">SL</div>
+        </div>
+        <div class="comment-body">
+          <div class="comment-name">Sol_Lyra</div>
+          <div class="comment-text">saved to my clips folder immediately 🔥</div>
+          <div class="comment-time">34m ago</div>
+        </div>
+      </div>
+    </div>
+    <div class="composer">
+      <input type="text" placeholder="Drop a reply...">
+      <button>➤</button>
+    </div>
+
+  </div>
+
+  <!-- DISCOVER / ROSTER -->
+  <div class="screen" id="discover">
+    <div class="section-title">Trending Legends</div>
+    <div class="roster-scroll">
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-legendary" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="145 0"/></svg>
+          <div class="avatar-fallback">NX</div>
+        </div>
+        <div class="name">Nova_Ryder</div>
+        <div class="tag">2.1M followers</div>
+        <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+      </div>
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-legendary" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="140 5"/></svg>
+          <div class="avatar-fallback">DZ</div>
+        </div>
+        <div class="name">DZ_Kane</div>
+        <div class="tag">1.8M followers</div>
+        <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+      </div>
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-gold" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="130 40"/></svg>
+          <div class="avatar-fallback">KP</div>
+        </div>
+        <div class="name">Kira_Plays</div>
+        <div class="tag">640K followers</div>
+        <button class="btn-follow following" onclick="toggleFollow(this)">Following</button>
+      </div>
+    </div>
+
+    <div class="section-title">Celebrity Roster</div>
+    <div class="roster-scroll">
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-legendary" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="145 0"/></svg>
+          <div class="avatar-fallback">MR</div>
+        </div>
+        <div class="name">Mara_Reyes</div>
+        <div class="tag">Actor · 8.2M</div>
+        <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+      </div>
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-gold" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="128 42"/></svg>
+          <div class="avatar-fallback">OB</div>
+        </div>
+        <div class="name">Omar_Beats</div>
+        <div class="tag">Musician · 3.4M</div>
+        <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+      </div>
+    </div>
+
+    <div class="section-title">Rising Silver Tier</div>
+    <div class="roster-scroll">
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-silver" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="100 70"/></svg>
+          <div class="avatar-fallback">TM</div>
+        </div>
+        <div class="name">TeamMirage</div>
+        <div class="tag">88K followers</div>
+        <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+      </div>
+      <div class="roster-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-bronze" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="60 110"/></svg>
+          <div class="avatar-fallback">RN</div>
+        </div>
+        <div class="name">Ren_Nakada</div>
+        <div class="tag">12K followers</div>
+        <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="profile">
+    <div class="profile-hero">
+      <div class="ring-wrap">
+        <svg width="96" height="96"><circle class="tier-gold" cx="48" cy="48" r="42" fill="none" stroke-width="4" stroke-dasharray="230 40"/></svg>
+        <div class="avatar-fallback">YOU</div>
+      </div>
+      <h2>Ash_Kestrel</h2>
+      <div class="handle">@ashkestrel · Gold Tier</div>
+      <div class="xp-row">⭐ LVL 34 · 8,240 / 10,000 XP</div>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat"><b>412</b><span>Drops</span></div>
+      <div class="stat"><b>18.6K</b><span>Followers</span></div>
+      <div class="stat"><b>96</b><span>Following</span></div>
+    </div>
+
+    <button class="profile-follow">Challenge to Duo</button>
+
+    <div class="section-title">Recent Drops</div>
+    <div class="drop">
+      <div class="drop-head">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="tier-gold" cx="26" cy="26" r="23" fill="none" stroke-width="3" stroke-dasharray="130 40"/></svg>
+          <div class="avatar-fallback">YOU</div>
+        </div>
+        <div class="drop-user">
+          <div class="drop-name">Ash_Kestrel</div>
+          <div class="drop-meta">Gold Tier · 3d ago</div>
+        </div>
+      </div>
+      <div class="drop-body">Hit gold tier this week 🏆 grinding paid off. Onward to platinum.</div>
+      <div class="drop-stats">
+        <span>⚡ 890 combo</span>
+        <span>💬 44 replies</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active"><div class="nav-dot">🏠</div>Feed</div>
+    <div class="nav-item"><div class="nav-dot">🎯</div>Roster</div>
+    <div class="nav-item"><div class="nav-dot">➕</div>Drop</div>
+    <div class="nav-item"><div class="nav-dot">🏆</div>Ranks</div>
+    <div class="nav-item"><div class="nav-dot">👤</div>You</div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.screen).classList.add('active');
+      window.scrollTo({top:0, behavior:'instant'});
+    });
+  });
+
+  function hit(el){
+    el.classList.toggle('liked');
+    const pop = el.querySelector('.combo-pop');
+    pop.classList.remove('show');
+    void pop.offsetWidth; // restart animation
+    pop.classList.add('show');
+  }
+
+  function toggleFollow(btn){
+    btn.classList.toggle('following');
+    btn.textContent = btn.classList.contains('following') ? 'Following' : 'Follow';
+  }
+
+  function showComments(){
+    document.getElementById('comments-panel').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+</script>
+</body>
+</html>
